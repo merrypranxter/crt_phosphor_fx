@@ -1,0 +1,28 @@
+{
+  "name": "crt_phosphor_fx",
+  "type": "FINISHER",
+  "title": "CRT Phosphor Effects",
+  "brief": "Deep CRT emulation: aperture grille / slot mask / dot triad / amber mono phosphors, afterglow persistence FBO, bloom, barrel geometry, RGB convergence error, damper wires. The display tube, not the signal.",
+  "inputs": [
+    "u_source"
+  ],
+  "outputs": [
+    "displayed_image"
+  ],
+  "tags": [
+    "finisher",
+    "CRT",
+    "phosphor",
+    "scanlines",
+    "retro",
+    "display"
+  ],
+  "adjacency": [
+    "vhs_analog_artifacts",
+    "demoscene_oldskool",
+    "early_internet_aesthetic",
+    "glitchcore_style"
+  ],
+  "status": "seed",
+  "batch": "B"
+}

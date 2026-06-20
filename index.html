@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>crt_phosphor_fx</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    .panel {
+      position: fixed; top: 12px; left: 12px; z-index: 10;
+      width: 240px; max-height: 92vh; overflow-y: auto;
+      padding: 12px 14px;
+      background: rgba(10, 8, 4, 0.82);
+      border: 1px solid #50320a;
+      border-radius: 6px;
+      color: #ffcf6b;
+      font: 12px/1.5 monospace;
+      box-shadow: 0 0 24px rgba(255, 149, 0, 0.12);
+      backdrop-filter: blur(3px);
+    }
+    .panel.collapsed > *:not(h1):not(.hide) { display: none; }
+
+    .panel h1 { margin: 0 0 10px; font-size: 14px; color: #ff9500; letter-spacing: 1px; }
+
+    .panel label {
+      display: block; margin: 8px 0; color: #ffcf6b;
+      text-transform: none;
+    }
+    .panel label span { float: right; color: #ff9500; }
+
+    .panel input[type=range] { width: 100%; accent-color: #ff9500; margin-top: 2px; }
+    .panel select { width: 100%; margin-top: 3px; background: #1a0f00; color: #ffcf6b;
+      border: 1px solid #50320a; padding: 3px; font: 12px monospace; }
+
+    .panel button {
+      background: #1a0f00; color: #ffcf6b; border: 1px solid #50320a;
+      border-radius: 4px; padding: 4px 6px; font: 11px monospace; cursor: pointer;
+    }
+    .panel button:hover { background: #2a1800; color: #fff; }
+
+    .regimes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 10px; }
+    .src { display: flex; flex-direction: column; gap: 6px; margin-top: 10px;
+      padding-top: 10px; border-top: 1px solid #50320a; }
+    .src input[type=file] { color: #ffcf6b; font: 10px monospace; }
+
+    .panel .hide { margin-top: 10px; width: 100%; }
+  </style>
+</head>
+<body>
+  <script src="src/js/main.js" type="module"></script>
+</body>
+</html>
