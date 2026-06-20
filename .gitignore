@@ -1,0 +1,14 @@
+# dependencies / build
+node_modules/
+dist/
+build/
+
+# editor / OS cruft
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# logs
+*.log
+npm-debug.log*

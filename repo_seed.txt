@@ -1,0 +1,105 @@
+# crt_phosphor_fx
+
+> deep CRT display emulation. shadow mask / aperture grille, phosphor afterglow, scanlines, bloom, barrel geometry, RGB convergence error. the dedicated, maxed-out version of the CRT post that lives shallow everywhere else.
+
+**Type:** FINISHER. **Adjacency:** distinct from `vhs_analog_artifacts` (tape signal damage) — this is the *display tube*. Note it.
+
+## The Math
+
+phosphor mask: multiply source by the phosphor triad pattern at subpixel resolution. aperture grille = vertical RGB stripes. slot mask = staggered slots. dot-triad = RGB dots. the mask needs enough output resolution to show the triads — supersample 2× or 4×. without supersample, the triads blur into mush.
+
+persistence/afterglow: FBO ping-pong decay. `current = mix(source, previous, decay)`. `decay = 0.85` for long trails, `0.95` for short. the afterglow is temporal, not a single-pass blur. it is the phosphor's memory of the previous frame. the FBO is the persistence.
+
+bloom/halation: bright-pass `threshold = 0.7` → gaussian blur (9-tap, σ=4px) → add back to source. the halation is the glow around bright areas. it is the CRT tube's light bleeding into the dark glass. it is warm, it is analog, it is not a digital glow.
+
+barrel geometry: UV curvature `r² = (uv - 0.5)²`. `distorted = (uv - 0.5) * (1.0 + k1*r² + k2*r⁴) + 0.5`. `k1 = 0.15`, `k2 = 0.02` for moderate barrel. the edges stretch, the center is flat. the scanline spacing follows the distortion — closer at edges, wider at center.
+
+RGB convergence error: R/G/B channels shifted independently toward edges. `offset = (uv - 0.5) * strength`. red shifts outward, blue shifts inward, green stays. the result is a subtle chromatic fringing at the periphery. the convergence error is the tube's misalignment.
+
+damper wires: Trinitron aperture grille has 2 faint horizontal wires that shadow the phosphor. they are subtle, they are the authenticity tell. `wire_y = [0.33, 0.66]`, `wire_shadow = exp(-(y - wire_y)² / 0.001)`. without them, it is a generic scanline filter. with them, it is a Trinitron.
+
+rolling refresh bar: a horizontal bar that moves down the screen at 60Hz, simulating the electron beam's sweep. `bar_pos = fract(time * 60.0 / height)`. the bar is a slight brightness boost. it is subtle, it is the tube's heartbeat.
+
+## The Art
+
+**trinitron_aperture** — aperture grille, tight scanlines, slight bloom, visible damper wires. `k1=0.12`, `scanline_strength=0.3`, `bloom=0.25`, `persistence=0.9`. the image is a Sony PVM monitor from 1995. the colors are saturated, the blacks are deep, the damper wires are faint ghosts. it is the reference monitor look.
+
+**arcade_slot_mask** — slot mask, heavy bloom, barrel curve, hot. `k1=0.18`, `bloom=0.5`, `scanline_strength=0.4`, `convergence=0.04`. the image is an arcade cabinet in a dark room. the phosphors are hot, the bloom is aggressive, the convergence error is visible. it is not subtle. it is arcade.
+
+**broadcast_phosphor** — long persistence afterglow, NTSC convergence smear, rolling bar. `persistence=0.82`, `bloom=0.3`, `convergence=0.03`, `rolling_bar=0.15`. the image is a broadcast monitor in a control room. the afterglow is long, the image smears slightly on motion, the rolling bar is the heartbeat. it is professional, it is warm, it is dated.
+
+**amber_terminal** — P3 amber mono phosphor, heavy persistence, monospace-glow vibe. the phosphor is `#ff9500`, the background is `#1a0f00`. `persistence=0.75`, `bloom=0.2`, `scanline_strength=0.5`. the image is a DEC VT100 terminal. the text glows, the cursor blinks, the afterglow trails the scroll. it is not a color image. it is a state of mind.
+
+## File Tree
+
+```
+crt_phosphor_fx/
+├── README.md
+├── repo_seed.txt
+├── context.manifest.json
+├── .gitignore
+├── index.html
+├── src/
+│ ├── js/
+│ │ ├── main.js
+│ │ ├── source.js
+│ │ ├── fbo-pingpong.js
+│ │ └── masks.js
+│ └── shaders/
+│ ├── masks/
+│ │ ├── aperture-grille.glsl
+│ │ ├── slot-mask.glsl
+│ │ ├── dot-triad.glsl
+│ │ └── amber-mono.glsl
+│ ├── mask.frag
+│ ├── persistence.frag
+│ ├── bloom.frag
+│ └── geometry.frag
+└── docs/
+ ├── math-reference.md
+ └── visual-targets.md
+```
+
+## Engines (Mask Types) + Sub-effects
+
+- **aperture-grille** — vertical RGB stripes (Trinitron). Add the 2 faint horizontal damper-wire shadows.
+- **slot-mask** — staggered slots (consumer TV / arcade).
+- **dot-triad** — RGB dot phosphors.
+- **amber-mono** — single P3 amber/green phosphor (terminal).
+
+Sub-effects: scanline modulation, persistence/afterglow (FBO decay), bloom/halation, barrel geometry, RGB convergence error toward edges, rolling refresh bar.
+
+## Pipeline
+
+1. **mask.frag** — multiply source by phosphor mask at high subpixel res (supersample so triads are visible).
+2. **persistence.frag** — FBO ping-pong decay → afterglow trails (temporal).
+3. **bloom.frag** — bright-pass → gaussian → add (halation glow).
+4. **geometry.frag** — barrel UV curve, convergence offset, scanline modulation.
+
+## Parameters
+
+- `mask_type`: aperture_grille | slot_mask | dot_triad | amber_mono
+- `scanline_strength`: 0.0–1.0
+- `persistence_decay`: 0.0–1.0 (0.75 = long trails, 0.95 = short)
+- `bloom_amount`: 0.0–1.0
+- `barrel_amount`: 0.0–0.3 (k1 coefficient)
+- `convergence`: 0.0–0.1 (RGB shift at edges)
+
+## Palette
+
+Phosphor-driven; mask LUTs carry color. Amber mode: `#1a0f00 #ff9500 #ffcf6b`.
+- **trinitron**: natural RGB phosphor glow
+- **amber**: `#1a0f00 #ff9500 #ffcf6b` (P3 amber mono)
+- **slot_mask**: slightly warmer, more saturated
+- **dot_triad**: natural, slightly softer
+
+## Gotchas
+
+- mask needs enough output res to show triads (supersample).
+- persistence = FBO decay (temporal, not single-pass).
+- Trinitron damper wires + convergence error sell authenticity over a plain scanline filter.
+- rolling refresh bar is subtle — don't overdo it.
+
+## Ecosystem Hooks
+
+The deep finisher every repo can route through. Pairs with `vhs_analog_artifacts` (signal vs display), `demoscene_oldskool`, `early_internet_aesthetic`, `glitchcore_style`.
